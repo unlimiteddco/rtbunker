@@ -11,7 +11,7 @@ import seedSiteContent from './seed-site-content'
  * levantar el servidor. Todas son idempotentes y ninguna puede impedir el
  * arranque: si una falla, se registra y se sigue con la siguiente.
  *
- *   1. Pago manual (transferencia) habilitado en todas las regiones.
+ *   1. Pago manual (transferencia) y Redsys (tarjeta) en todas las regiones.
  *   2. Contenido web inicial: servicios, proceso y categorías de la home.
  *   3. Piezas de contenido: marcas, tipos de personalizada, colores, paneles.
  *

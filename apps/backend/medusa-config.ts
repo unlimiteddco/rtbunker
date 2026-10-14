@@ -123,7 +123,7 @@ export default defineConfig({
       },
     },
 
-    // ───── Pagos: Stripe (+ PayPal opcional) ─────────────────────────
+    // ───── Pagos: Stripe (+ PayPal y Redsys opcionales) ─────────────────────────
     {
       resolve: '@medusajs/medusa/payment',
       options: {
@@ -155,6 +155,25 @@ export default defineConfig({
                       | 'live',
                     autoCapture: process.env.PAYPAL_AUTO_CAPTURE === 'true',
                     webhook_id: process.env.PAYPAL_WEBHOOK_ID,
+                  },
+                },
+              ]
+            : []),
+          // Redsys (TPV Virtual de Laboral Kutxa, pago con tarjeta). Solo se
+          // registra con nº de comercio y clave. provider_id = `pp_redsys_redsys`.
+          // REDSYS_ENVIRONMENT=test usa la pasarela de pruebas (sis-t.redsys.es).
+          ...(process.env.REDSYS_MERCHANT_CODE && process.env.REDSYS_SECRET_KEY
+            ? [
+                {
+                  resolve: './src/modules/redsys',
+                  id: 'redsys',
+                  options: {
+                    merchant_code: process.env.REDSYS_MERCHANT_CODE,
+                    terminal: process.env.REDSYS_TERMINAL ?? '1',
+                    secret_key: process.env.REDSYS_SECRET_KEY,
+                    environment: (process.env.REDSYS_ENVIRONMENT ?? 'test') as 'test' | 'live',
+                    backend_url: process.env.MEDUSA_BACKEND_URL ?? 'http://localhost:9000',
+                    storefront_url: process.env.STOREFRONT_URL ?? 'http://localhost:8000/es',
                   },
                 },
               ]

@@ -3,19 +3,20 @@ import { ContainerRegistrationKeys } from '@medusajs/framework/utils'
 import { updateRegionsWorkflow } from '@medusajs/medusa/core-flows'
 
 /**
- * Habilita el proveedor de pago manual de Medusa (`pp_system_default`) en
- * TODAS las regiones. Se usa para el pago por transferencia bancaria (y para
- * los pedidos a 0 €): autoriza sin cobrar y el equipo marca el pago como
- * capturado en el admin cuando llega la transferencia.
+ * Habilita en TODAS las regiones:
+ *  - el proveedor de pago manual de Medusa (`pp_system_default`), usado para
+ *    la transferencia bancaria (y los pedidos a 0 €): autoriza sin cobrar y el
+ *    equipo marca el pago como capturado en el admin cuando llega, y
+ *  - Redsys (`pp_redsys_redsys`, pago con tarjeta) si está configurado.
  *
- * Idempotente: si la región ya lo tiene, no hace nada. Conserva los
+ * Idempotente: si la región ya los tiene, no hace nada. Conserva los
  * proveedores que la región ya tuviera (Stripe, PayPal…), porque
  * `updateRegionsWorkflow` REEMPLAZA la lista completa de `payment_providers`.
  *
  * Se ejecuta automáticamente al arrancar el backend en producción (ver
  * apps/backend/Dockerfile). Manual: `npx medusa exec ./src/scripts/enable-manual-payment.ts`
  */
-const MANUAL_PROVIDER_ID = 'pp_system_default'
+const PROVIDER_IDS = ['pp_system_default', 'pp_redsys_redsys']
 
 type RegionRow = {
   id: string
@@ -39,8 +40,9 @@ export default async function enableManualPayment({ container }: ExecArgs) {
       .map((p) => p.id),
   )
 
-  if (!enabledIds.has(MANUAL_PROVIDER_ID)) {
-    logger.warn(`[enable-manual-payment] ${MANUAL_PROVIDER_ID} no está registrado/habilitado; nada que hacer.`)
+  const wanted = PROVIDER_IDS.filter((id) => enabledIds.has(id))
+  if (wanted.length === 0) {
+    logger.warn('[enable-manual-payment] Ningún proveedor que activar; nada que hacer.')
     return
   }
 
@@ -55,8 +57,8 @@ export default async function enableManualPayment({ container }: ExecArgs) {
       .filter((p): p is { id: string; is_enabled?: boolean | null } => Boolean(p?.id))
       .map((p) => p.id)
 
-    if (current.includes(MANUAL_PROVIDER_ID)) {
-      logger.info(`[enable-manual-payment] "${region.name}" ya tiene ${MANUAL_PROVIDER_ID}.`)
+    if (wanted.every((id) => current.includes(id))) {
+      logger.info(`[enable-manual-payment] "${region.name}" ya tiene ${wanted.join(', ')}.`)
       continue
     }
 
@@ -68,7 +70,7 @@ export default async function enableManualPayment({ container }: ExecArgs) {
     }
 
     const next = Array.from(
-      new Set([...current.filter((id) => enabledIds.has(id)), MANUAL_PROVIDER_ID]),
+      new Set([...current.filter((id) => enabledIds.has(id)), ...wanted]),
     )
 
     await updateRegionsWorkflow(container).run({

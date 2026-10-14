@@ -15,6 +15,7 @@ import {
 import { cn } from '@/lib/cn'
 import { sdk } from '@/lib/medusa'
 import { getPaypalOptions } from '@/lib/paypal'
+import { REDSYS_PROVIDER } from '@/lib/redsys'
 import { getStripe } from '@/lib/stripe'
 
 import { AddressStep } from './address-step'
@@ -24,11 +25,13 @@ import { FreeOrderStep } from './free-order-step'
 import { OrderSummary } from './order-summary'
 import { PaymentStep } from './payment-step'
 import { PaypalStep } from './paypal-step'
+import { RedsysStep } from './redsys-step'
 import { ShippingStep } from './shipping-step'
 
-type PaymentMethod = 'stripe' | 'paypal' | 'bank_transfer'
+type PaymentMethod = 'redsys' | 'stripe' | 'paypal' | 'bank_transfer'
 
 const METHOD_LABEL: Record<PaymentMethod, string> = {
+  redsys: 'Tarjeta',
   stripe: 'Tarjeta',
   paypal: 'PayPal',
   bank_transfer: 'Transferencia bancaria',
@@ -81,7 +84,7 @@ export function CheckoutFlow({ cart: initialCart, locale, defaultDni }: Checkout
 
   // Métodos de pago REALES de la región (proveedores habilitados en Medusa)
   // cruzados con la config del storefront / backend:
-  //   · Tarjeta       → pp_stripe_* en la región.
+  //   · Tarjeta       → pp_redsys_redsys (TPV del banco) o, si no, pp_stripe_*.
   //   · PayPal        → pp_paypal_paypal + NEXT_PUBLIC_PAYPAL_CLIENT_ID.
   //   · Transferencia → pp_system_default + IBAN configurado en el backend.
   const loadPaymentOptions = useCallback(async () => {
@@ -97,7 +100,8 @@ export function CheckoutFlow({ cart: initialCart, locale, defaultDni }: Checkout
       ])
       const ids = payment_providers.map((p) => p.id)
       const methods: PaymentMethod[] = []
-      if (ids.some((id) => id.startsWith('pp_stripe_'))) methods.push('stripe')
+      if (ids.includes(REDSYS_PROVIDER)) methods.push('redsys')
+      else if (ids.some((id) => id.startsWith('pp_stripe_'))) methods.push('stripe')
       if (ids.includes('pp_paypal_paypal') && paypalOptions) methods.push('paypal')
       if (ids.includes(MANUAL_PAYMENT_PROVIDER) && bank?.enabled) methods.push('bank_transfer')
       setOptions({ status: 'ready', methods, bank })
@@ -214,6 +218,10 @@ export function CheckoutFlow({ cart: initialCart, locale, defaultDni }: Checkout
                     </button>
                   ))}
                 </div>
+              ) : null}
+
+              {method === 'redsys' ? (
+                <RedsysStep cart={cart} onBack={() => setStep('shipping')} />
               ) : null}
 
               {method === 'paypal' && paypalOptions ? (

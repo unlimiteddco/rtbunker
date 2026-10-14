@@ -25,6 +25,11 @@ async function getCartId(): Promise<string | null> {
   return store.get(CART_COOKIE)?.value ?? null
 }
 
+/** Id del carrito actual (cookie), sin crearlo. Lo usa la vuelta del pago con tarjeta. */
+export async function getCurrentCartId(): Promise<string | null> {
+  return getCartId()
+}
+
 async function setCartId(id: string): Promise<void> {
   const store = await cookies()
   store.set(CART_COOKIE, id, {

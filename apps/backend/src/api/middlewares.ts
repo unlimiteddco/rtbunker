@@ -16,6 +16,7 @@ import { storeReviewMiddlewares } from './store/reviews/middlewares'
 import { storeServiceItemMiddlewares } from './store/service-items/middlewares'
 import { storeProcessStepMiddlewares } from './store/process-steps/middlewares'
 import { storeFeaturedCategoryMiddlewares } from './store/featured-categories/middlewares'
+import { storeRedsysMiddlewares } from './store/redsys/middlewares'
 
 export default defineMiddlewares({
   routes: [
@@ -40,6 +41,8 @@ export default defineMiddlewares({
     ...quickProductAdminMiddlewares,
     // Página admin "Precios por tamaño" (cambio de precios en bloque).
     ...priceTableAdminMiddlewares,
+    // Pago con tarjeta (Redsys): estado del pago para la página de vuelta.
+    ...storeRedsysMiddlewares,
     // Webhook de suscripciones Stripe: necesita el cuerpo crudo para verificar
     // la firma. `preserveRawBody` expone `req.rawBody`.
     {
